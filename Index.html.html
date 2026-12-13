@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Family Hub" />
+  <title>Family Hub — Smart Calendar Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF8F5',
+            sand: '#F3EFEA',
+            ink: '#26231F',
+            muted: '#7A736A',
+            borderWarm: '#EAE4DC',
+            coral: '#E86F52',
+            sage: '#4F8A6F',
+            sky: '#3E82B8',
+            amberWarm: '#D98A2B',
+            plum: '#8661A8',
+          },
+          boxShadow: {
+            card: '0 4px 20px -2px rgba(38, 35, 31, 0.05), 0 1px 4px rgba(38, 35, 31, 0.03)',
+            soft: '0 10px 30px -5px rgba(38, 35, 31, 0.10)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea, select {
+      user-select: text;
+    }
+    body {
+      background-color: #FAF8F5;
+      color: #26231F;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #DED7CD;
+      border-radius: 999px;
+    }
+    @keyframes popCheck {
+      0% { transform: scale(0.8); }
+      55% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop {
+      animation: popCheck 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-cream text-ink antialiased">
+
+  <!-- TOP HEADER BAR -->
+  <header class="sticky top-0 z-30 bg-cream/95 backdrop-blur-md border-b border-borderWarm px-4 sm:px-6 py-3">
+    <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Left: Live Clock, Date & Weather Trigger -->
+      <div class="flex items-center gap-3 sm:gap-5">
+        <div>
+          <div id="liveClock" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink leading-none">
+            09:40
+          </div>
+          <div id="liveDate" class="text-xs sm:text-sm font-medium text-muted mt-1">
+            Sunday, 13 December
+          </div>
+        </div>
+
+        <!-- Weather Pill -->
+        <button id="weatherTrigger" type="button"
+          class="flex items-center gap-2.5 bg-white hover:bg-sand/70 active:scale-[0.98] transition-all border border-borderWarm rounded-2xl px-3.5 py-2 shadow-card min-h-[48px]">
+          <span id="weatherIcon" class="text-2xl leading-none">⛅</span>
+          <div class="text-left">
+            <div class="flex items-baseline gap-1.5">
+              <span id="weatherTemp" class="text-base sm:text-lg font-bold text-ink">--°C</span>
+              <span id="weatherCityLabel" class="text-[11px] font-medium text-muted hidden md:inline">Roodepoort</span>
+            </div>
+            <div id="weatherHighLow" class="text-[11px] font-medium text-muted leading-tight">
+              Loading forecast...
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Center: 4 Main View Tabs -->
+      <nav class="flex items-center bg-sand/90 p-1.5 rounded-2xl border border-borderWarm order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center overflow-x-auto">
+        <button data-tab="columns" class="nav-tab flex-1 lg:flex-initial px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all min-h-[44px] flex items-center justify-center gap-1.5 bg-white text-ink shadow-card whitespace-nowrap">
+          <span>👨‍👩‍👧‍👦</span>
+          <span>Family Columns</span>
+        </button>
+        <button data-tab="weekly" class="nav-tab flex-1 lg:flex-initial px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-muted hover:text-ink transition-all min-h-[44px] flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>📅</span>
+          <span>Weekly View</span>
+        </button>
+        <button data-tab="chores" class="nav-tab flex-1 lg:flex-initial px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-muted hover:text-ink transition-all min-h-[44px] flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>⭐</span>
+          <span>Chores & Rewards</span>
+        </button>
+        <button data-tab="meals" class="nav-tab flex-1 lg:flex-initial px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-muted hover:text-ink transition-all min-h-[44px] flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <span>🍽️</span>
+          <span>Meal Planner</span>
+        </button>
+      </nav>
+
+      <!-- Right: + Add Button & Settings Gear -->
+      <div class="flex items-center gap-2.5 order-2 lg:order-3">
+        <button id="openAddEventBtn" type="button"
+          class="bg-ink hover:bg-ink/90 active:scale-[0.98] text-white font-semibold text-sm px-4 sm:px-5 py-2.5 rounded-2xl shadow-card transition-all min-h-[48px] flex items-center gap-2">
+          <span class="text-lg leading-none">+</span>
+          <span>Add</span>
+        </button>
+
+        <button id="openSettingsBtn" type="button" aria-label="Dashboard Settings"
+          class="bg-white hover:bg-sand active:scale-[0.98] text-ink border border-borderWarm p-3 rounded-2xl shadow-card transition-all min-h-[48px] min-w-[48px] flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- WEATHER FORECAST POPOVER -->
+  <div id="weatherPopover" class="hidden fixed top-20 left-4 sm:left-6 z-40 w-[calc(100vw-2rem)] max-w-sm bg-white border border-borderWarm rounded-3xl shadow-soft p-5">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h3 id="popoverCityTitle" class="font-bold text-base text-ink">Roodepoort Weather</h3>
+        <p id="popoverConditionText" class="text-xs text-muted">Fetching live conditions...</p>
+      </div>
+      <button id="closeWeatherPopover" type="button" class="w-10 h-10 rounded-xl bg-sand hover:bg-borderWarm flex items-center justify-center text-muted font-bold">✕</button>
+    </div>
+    <div id="forecastDaysContainer" class="grid grid-cols-3 gap-2.5 mt-3">
+      <!-- Populated dynamically -->
+    </div>
+    <div class="mt-3 pt-3 border-t border-borderWarm flex items-center justify-between text-xs text-muted">
+      <span>Powered by Open-Meteo</span>
+      <button id="changeLocationFromWeather" type="button" class="font-semibold text-ink underline py-1">Change City</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT WORKSPACE -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- ==================== TAB 1: FAMILY COLUMNS VIEW ==================== -->
+    <section id="tab-columns" class="tab-panel flex flex-col lg:flex-row gap-5">
+      
+      <!-- Left Primary Area: Date Strip + 4 Family Member Columns -->
+      <div class="flex-1 min-w-0 flex flex-col gap-4">
+        
+        <!-- Date Navigation Bar -->
+        <div class="bg-white border border-borderWarm rounded-[22px] p-3.5 shadow-card flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="prevDayBtn" type="button" aria-label="Previous Day"
+              class="w-11 h-11 rounded-xl bg-sand hover:bg-borderWarm active:scale-95 flex items-center justify-center font-bold text-lg text-ink transition-all">
+              ‹
+            </button>
+            <button id="todayBtn" type="button"
+              class="px-4 h-11 rounded-xl bg-sand hover:bg-borderWarm active:scale-95 font-semibold text-sm text-ink transition-all">
+              Today
+            </button>
+            <button id="nextDayBtn" type="button" aria-label="Next Day"
+              class="w-11 h-11 rounded-xl bg-sand hover:bg-borderWarm active:scale-95 flex items-center justify-center font-bold text-lg text-ink transition-all">
+              ›
+            </button>
+            <h2 id="selectedDateHeading" class="ml-2 text-base sm:text-lg font-bold text-ink">
+              Today • Sunday, 13 Dec
+            </h2>
+          </div>
+
+          <button type="button" data-jump-tab="weekly"
+            class="px-4 py-2.5 rounded-xl bg-sand hover:bg-borderWarm text-xs sm:text-sm font-semibold text-ink transition-all min-h-[44px]">
+            Full 7-Day Grid →
+          </button>
+        </div>
+
+        <!-- 7-Day Quick Selector Strip -->
+        <div id="weekStrip" class="grid grid-cols-7 gap-2">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- 4 Side-by-Side Family Columns -->
+        <div id="familyColumnsContainer" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 flex-1">
+          <!-- Populated dynamically -->
+        </div>
+
+      </div>
+
+      <!-- Persistent Right Sidebar (Tonight's Menu + Today's Chores) -->
+      <aside class="w-full lg:w-[350px] xl:w-[390px] shrink-0 flex flex-col gap-5">
+        
+        <!-- Tonight's Dinner/Menu Card -->
+        <div class="bg-white border border-borderWarm rounded-[22px] p-5 shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xl">🍲</span>
+              <h3 class="font-bold text-base text-ink">Tonight's Menu</h3>
+            </div>
+            <button type="button" data-jump-tab="meals" class="text-xs font-semibold text-muted hover:text-ink px-3 py-2 rounded-xl bg-sand min-h-[38px]">
+              Meal Plan →
+            </button>
+          </div>
+          <div id="tonightMealSummary" class="space-y-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Today's Chores Card -->
+        <div class="bg-white border border-borderWarm rounded-[22px] p-5 shadow-card flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xl">✅</span>
+              <div>
+                <h3 class="font-bold text-base text-ink">Today's Chores</h3>
+                <p id="sidebarChoreProgress" class="text-xs text-muted">0 of 0 completed</p>
+              </div>
+            </div>
+            <button type="button" data-jump-tab="chores" class="text-xs font-semibold text-muted hover:text-ink px-3 py-2 rounded-xl bg-sand min-h-[38px]">
+              All Chores →
+            </button>
+          </div>
+
+          <!-- Star Leaderboard Pills -->
+          <div id="sidebarStarPills" class="flex flex-wrap gap-1.5 mb-3.5">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Interactive Checklist -->
+          <div id="sidebarChoresList" class="space-y-2.5 flex-1 overflow-y-auto max-h-[460px] pr-1">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+      </aside>
+    </section>
+
+    <!-- ==================== TAB 2: WEEKLY VIEW ==================== -->
+    <section id="tab-weekly" class="tab-panel hidden flex-col gap-4">
+      <div class="bg-white border border-borderWarm rounded-[22px] p-4 shadow-card flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="prevWeekBtn" type="button" aria-label="Previous Week"
+            class="w-11 h-11 rounded-xl bg-sand hover:bg-borderWarm active:scale-95 flex items-center justify-center font-bold text-lg text-ink">
+            ‹
+          </button>
+          <button id="thisWeekBtn" type="button"
+            class="px-4 h-11 rounded-xl bg-sand hover:bg-borderWarm active:scale-95 font-semibold text-sm text-ink">
+            This Week
+          </button>
+          <button id="nextWeekBtn" type="button" aria-label="Next Week"
+            class="w-11 h-11 rounded-xl bg-sand hover:bg-borderWarm active:scale-95 flex items-center justify-center font-bold text-lg text-ink">
+            ›
+          </button>
+          <h2 id="weeklyRangeHeading" class="ml-2 text-base sm:text-lg font-bold text-ink">
+            Week Overview
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2" id="weeklyMemberLegend">
+          <!-- Color legend pills -->
+        </div>
+      </div>
+
+      <div id="weeklyOverviewContainer" class="grid grid-cols-1 md:grid-cols-7 gap-3">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CHORES & REWARDS ==================== -->
+    <section id="tab-chores" class="tab-panel hidden flex-col gap-5">
+      
+      <!-- Live Star Scoreboard -->
+      <div id="choresScoreboard" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Filter & Action Bar -->
+      <div class="bg-white border border-borderWarm rounded-[22px] p-4 sm:p-5 shadow-card flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2" id="choreFilterBar">
+          <!-- Member filter pills -->
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="resetChoresBtn" type="button"
+            class="px-4 py-2.5 rounded-xl bg-sand hover:bg-borderWarm text-ink font-semibold text-sm min-h-[44px] transition-all">
+            ↻ Reset Daily Checkmarks
+          </button>
+          <button id="openAddChoreBtn" type="button"
+            class="px-5 py-2.5 rounded-xl bg-ink hover:bg-ink/90 text-white font-semibold text-sm min-h-[44px] transition-all">
+            + Add Chore
+          </button>
+        </div>
+      </div>
+
+      <!-- Chore Columns -->
+      <div id="fullChoresGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: MEAL PLANNER ==================== -->
+    <section id="tab-meals" class="tab-panel hidden flex-col gap-5">
+      <div class="bg-white border border-borderWarm rounded-[22px] p-5 shadow-card flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-ink">7-Day Family Meal Planner</h2>
+          <p class="text-sm text-muted">Tap any breakfast, lunch, or dinner card to edit. Tonight's dinner syncs automatically to the sidebar.</p>
+        </div>
+        <span class="text-xs font-semibold bg-sand text-muted px-3.5 py-2 rounded-xl border border-borderWarm">
+          Offline Ready • Auto-Saved
+        </span>
+      </div>
+
+      <div id="mealPlanGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: ADD / EDIT EVENT ==================== -->
+  <div id="eventModal" class="hidden fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-borderWarm rounded-[24px] shadow-soft w-full max-w-lg p-6 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="eventModalTitle" class="text-xl font-bold text-ink">Add Family Event</h3>
+        <button type="button" class="close-modal w-11 h-11 rounded-xl bg-sand hover:bg-borderWarm flex items-center justify-center font-bold text-muted">✕</button>
+      </div>
+
+      <form id="eventForm" class="space-y-4">
+        <input type="hidden" id="eventIdInput" />
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Event Title</label>
+          <input id="eventTitleInput" type="text" required placeholder="e.g., Swimming Lessons, Family Braai, Dentist"
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-borderWarm focus:outline-none focus:border-ink text-base font-medium min-h-[48px]" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Assign To (Select One or More)</label>
+          <div id="eventMemberSelector" class="grid grid-cols-2 gap-2.5">
+            <!-- Populated dynamically with multi-select checkboxes -->
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Date</label>
+            <input id="eventDateInput" type="date" required
+              class="w-full px-3.5 py-3 rounded-xl bg-cream border border-borderWarm focus:outline-none focus:border-ink text-sm font-medium min-h-[48px]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Start Time</label>
+            <input id="eventStartInput" type="time" value="09:00"
+              class="w-full px-3.5 py-3 rounded-xl bg-cream border border-borderWarm focus:outline-none focus:border-ink text-sm font-medium min-h-[48px]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">End Time</label>
+            <input id="eventEndInput" type="time" value="10:00"
+              class="w-full px-3.5 py-3 rounded-xl bg-cream border border-borderWarm focus:outline-none focus:border-ink text-sm font-medium min-h-[48px]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Category</label>
+            <select id="eventCategoryInput"
+              class="w-full px-3.5 py-3 rounded-xl bg-cream border border-borderWarm focus:outline-none focus:border-ink text-sm font-semibold min-h-[48px]">
+              <option value="Family">🏡 Family</option>
+              <option value="School">🎒 School</option>
+              <option value="Sports">⚽ Sports</option>
+              <option value="Appointment">🩺 Appointment</option>
+              <option value="Work">💼 Work</option>
+              <option value="Social">🎉 Social</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Notes / Location</label>
+            <input id="eventNotesInput" type="text" placeholder="Optional details"
+              class="w-full px-4 py-3 rounded-xl bg-cream border border-borderWarm focus:outline-none focus:border-ink text-sm min-h-[48px]" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-borderWarm gap-3">
+          <button id="deleteEventBtn" type="button"
+            class="hidden px-4 py-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-sm min-h-[48px]">
+            Delete Event
+          </button>
+          <div class="flex items-center gap-2.5 ml-auto">
+            <button type="button" class="close-modal px-5 py-3 rounded-xl bg-sand hover:bg-borderWarm font-semibold text-sm text-ink min-h-[48px]">
+              Cancel
+            </button>
+            <button type="submit" class="px-6 py-3 rounded-xl bg-ink hover:bg-ink/90 text-white font-semibold text-sm min-h-[48px]">
+              Save Event
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD CHORE ==================== -->
+  <div id="choreModal" class="hidden fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-borderWarm rounded-[24px] shadow-soft w-full max-w-md p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-xl font-bold text-ink">Add New Chore</h3>
+        <button type="button" class="close-modal w-11 h-11 rounded-xl bg-sand hover:bg-borderWarm flex items-center justify-center font-bold text-muted">✕</button>
+      </div>
+
+      <form id="choreForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Chore Description</label>
+          <input id="choreTitleInput" type="text" required placeholder="e.g., Tidy toys, Feed pets, Empty dishwasher"
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-borderWarm focus:outline-none focus:border-ink text-base font-medium min-h-[48px]" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Assign To</label>
+            <select id="choreMemberSelect" class="w-full px-3.5 py-3 rounded-xl bg-cream border border-borderWarm focus:outline-none focus:border-ink text-sm font-semibold min-h-[48px]">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Star Reward</label>
+            <select id="choreStarsSelect" class="w-full px-3.5 py-3 rounded-xl bg-cream border border-borderWarm focus:outline-none focus:border-ink text-sm font-semibold min-h-[48px]">
+              <option value="1">⭐ 1 Star</option>
+              <option value="2" selected>⭐⭐ 2 Stars</option>
+              <option value="3">⭐⭐⭐ 3 Stars</option>
+              <option value="5">🌟 5 Stars</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-borderWarm">
+          <button type="button" class="close-modal px-5 py-3 rounded-xl bg-sand hover:bg-borderWarm font-semibold text-sm text-ink min-h-[48px]">Cancel</button>
+          <button type="submit" class="px-6 py-3 rounded-xl bg-ink hover:bg-ink/90 text-white font-semibold text-sm min-h-[48px]">Add Chore</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT MEAL ==================== -->
+  <div id="mealModal" class="hidden fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-borderWarm rounded-[24px] shadow-soft w-full max-w-md p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="mealModalTitle" class="text-xl font-bold text-ink">Edit Meal</h3>
+        <button type="button" class="close-modal w-11 h-11 rounded-xl bg-sand hover:bg-borderWarm flex items-center justify-center font-bold text-muted">✕</button>
+      </div>
+      <form id="mealForm" class="space-y-4">
+        <input type="hidden" id="mealDayKey" />
+        <input type="hidden" id="mealTypeKey" />
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Dish / Meal Name</label>
+          <input id="mealValueInput" type="text" placeholder="e.g., Chicken Schnitzel & Mash"
+            class="w-full px-4 py-3 rounded-xl bg-cream border border-borderWarm focus:outline-none focus:border-ink text-base font-medium min-h-[48px]" />
+        </div>
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-borderWarm">
+          <button type="button" class="close-modal px-5 py-3 rounded-xl bg-sand hover:bg-borderWarm font-semibold text-sm text-ink min-h-[48px]">Cancel</button>
+          <button type="submit" class="px-6 py-3 rounded-xl bg-ink hover:bg-ink/90 text-white font-semibold text-sm min-h-[48px]">Save Meal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SETTINGS ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-ink/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-borderWarm rounded-[24px] shadow-soft w-full max-w-2xl p-6 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h3 class="text-xl font-bold text-ink">Dashboard & Kiosk Settings</h3>
+          <p class="text-xs text-muted">Customize family columns, weather location, and local data.</p>
+        </div>
+        <button type="button" class="close-modal w-11 h-11 rounded-xl bg-sand hover:bg-borderWarm flex items-center justify-center font-bold text-muted">✕</button>
+      </div>
+
+      <div class="space-y-6">
+        
+        <!-- Kiosk Display Controls -->
+        <div class="bg-cream border border-borderWarm rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 class="font-bold text-sm text-ink">Fullscreen Kiosk Mode</h4>
+            <p class="text-xs text-muted">Expand dashboard edge-to-edge on wall tablets or touch monitors.</p>
+          </div>
+          <button id="toggleFullscreenBtn" type="button"
+            class="px-4 py-2.5 rounded-xl bg-ink text-white font-semibold text-sm min-h-[44px]">
+            ⛶ Toggle Fullscreen
+          </button>
+        </div>
+
+        <!-- Family Profiles Customization -->
+        <div>
+          <h4 class="font-bold text-sm text-ink mb-2.5">Family Columns & Accent Colors</h4>
+          <div id="settingsMembersList" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Weather Location Settings -->
+        <div>
+          <h4 class="font-bold text-sm text-ink mb-2">Local Weather Location</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="settingsCityInput" type="text" placeholder="City Name"
+              class="px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm font-medium min-h-[44px]" />
+            <input id="settingsLatInput" type="number" step="any" placeholder="Latitude (e.g. -26.1625)"
+              class="px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm font-medium min-h-[44px]" />
+            <input id="settingsLonInput" type="number" step="any" placeholder="Longitude (e.g. 27.8725)"
+              class="px-3.5 py-2.5 rounded-xl bg-cream border border-borderWarm text-sm font-medium min-h-[44px]" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2 mt-2.5">
+            <button type="button" class="preset-city text-xs font-semibold px-3.5 py-2 rounded-xl bg-sand hover:bg-borderWarm min-h-[40px]" data-city="Roodepoort" data-lat="-26.1625" data-lon="27.8725">Roodepoort / JHB</button>
+            <button type="button" class="preset-city text-xs font-semibold px-3.5 py-2 rounded-xl bg-sand hover:bg-borderWarm min-h-[40px]" data-city="Cape Town" data-lat="-33.9249" data-lon="18.4241">Cape Town</button>
+            <button type="button" class="preset-city text-xs font-semibold px-3.5 py-2 rounded-xl bg-sand hover:bg-borderWarm min-h-[40px]" data-city="Durban" data-lat="-29.8587" data-lon="31.0218">Durban</button>
+            <button type="button" class="preset-city text-xs font-semibold px-3.5 py-2 rounded-xl bg-sand hover:bg-borderWarm min-h-[40px]" data-city="Pretoria" data-lat="-25.7479" data-lon="28.2293">Pretoria</button>
+            <button id="useGeolocationBtn" type="button" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-ink text-white min-h-[40px]">📍 Use Device GPS</button>
+          </div>
+        </div>
+
+        <!-- Data Management -->
+        <div class="pt-4 border-t border-borderWarm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2">
+            <button id="clearSampleDataBtn" type="button"
+              class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-semibold text-xs sm:text-sm min-h-[44px]">
+              Clear All Events & Chores
+            </button>
+            <button id="restoreSampleDataBtn" type="button"
+              class="px-4 py-2.5 rounded-xl bg-sand hover:bg-borderWarm text-ink font-semibold text-xs sm:text-sm min-h-[44px]">
+              Reset Demo Data
+            </button>
+          </div>
+
+          <button id="saveSettingsBtn" type="button"
+            class="px-6 py-3 rounded-xl bg-ink hover:bg-ink/90 text-white font-semibold text-sm min-h-[48px] ml-auto">
+            Save Settings
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden bg-ink text-white text-sm font-semibold px-5 py-3.5 rounded-2xl shadow-soft transition-all">
+    Saved!
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. STATE, PALETTE & DEFAULT SEED DATA
+      // ==========================================
+      const STORAGE_KEY = 'skylight_family_hub_v2';
+
+      const COLOR_PALETTE = [
+        { name: 'Sky Blue', hex: '#3E82B8', bg: '#EDF4FA', border: '#C5DDF0', text: '#285E8A' },
+        { name: 'Coral', hex: '#E86F52', bg: '#FDF1EE', border: '#F6CFC6', text: '#B9472C' },
+        { name: 'Plum', hex: '#8661A8', bg: '#F4EFF9', border: '#DECFEF', text: '#60407E' },
+        { name: 'Sage Green', hex: '#4F8A6F', bg: '#EEF6F2', border: '#C7E2D5', text: '#356650' },
+        { name: 'Warm Amber', hex: '#D98A2B', bg: '#FCF5EB', border: '#F2DCBA', text: '#9E5E12' },
+      ];
+
+      const CATEGORY_ICONS = {
+        Family: '🏡',
+        School: '🎒',
+        Sports: '⚽',
+        Appointment: '🩺',
+        Work: '💼',
+        Social: '🎉'
+      };
+
+      function toISODate(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function addDays(baseDate, offset) {
+        const d = new Date(baseDate);
+        d.setDate(d.getDate() + offset);
+        return d;
+      }
+
+      function createDefaultState() {
+        const today = new Date();
+        const todayStr = toISODate(today);
+        const tomorrowStr = toISODate(addDays(today, 1));
+        const day2Str = toISODate(addDays(today, 2));
+        const day3Str = toISODate(addDays(today, 3));
+
+        return {
+          weather: {
+            city: 'Roodepoort',
+            lat: -26.1625,
+            lon: 27.8725
+          },
+          members: [
+            { id: 'm1', name: 'Dad', colorIdx: 0 },
+            { id: 'm2', name: 'Mom', colorIdx: 1 },
+            { id: 'm3', name: 'Daughter', colorIdx: 2 },
+            { id: 'm4', name: 'Son', colorIdx: 3 }
+          ],
+          events: [
+            { id: 'e1', title: 'Morning Trail Cycle', memberIds: ['m1'], date: todayStr, start: '07:30', end: '09:00', category: 'Sports', notes: 'Walter Sisulu Botanical Garden' },
+            { id: 'e2', title: 'Pilates & Coffee Catch-up', memberIds: ['m2'], date: todayStr, start: '08:30', end: '10:00', category: 'Social', notes: 'Clearwater Cafe' },
+            { id: 'e3', title: 'Ballet & Art Workshop', memberIds: ['m3'], date: todayStr, start: '10:00', end: '11:30', category: 'School', notes: 'Bring canvas apron' },
+            { id: 'e4', title: 'Junior Rugby Practice', memberIds: ['m4'], date: todayStr, start: '10:30', end: '12:00', category: 'Sports', notes: 'Main Field • Water bottle' },
+            { id: 'e5', title: 'Sunday Family Braai', memberIds: ['m1', 'm2', 'm3', 'm4'], date: todayStr, start: '16:30', end: '20:00', category: 'Family', notes: 'Ouma & Oupa visiting at 17:00' },
+            { id: 'e6', title: 'School Drop-off & Assembly', memberIds: ['m2', 'm3', 'm4'], date: tomorrowStr, start: '07:15', end: '08:00', category: 'School', notes: 'Full summer uniform' },
+            { id: 'e7', title: 'Swim Squad Training', memberIds: ['m3', 'm4'], date: day2Str, start: '15:30', end: '16:30', category: 'Sports', notes: 'Heated indoor pool' },
+            { id: 'e8', title: 'Dentist Checkup', memberIds: ['m1', 'm4'], date: day3Str, start: '14:00', end: '14:45', category: 'Appointment', notes: 'Roodepoort Medical Suites' }
+          ],
+          chores: [
+            { id: 'c1', title: 'Make bed & tidy bedroom', memberId: 'm3', stars: 1, done: true },
+            { id: 'c2', title: 'Practice piano for 20 mins', memberId: 'm3', stars: 2, done: false },
+            { id: 'c3', title: 'Pack school & sports bag', memberId: 'm4', stars: 2, done: false },
+            { id: 'c4', title: 'Feed dogs & refresh water', memberId: 'm4', stars: 1, done: true },
+            { id: 'c5', title: 'Empty dishwasher', memberId: 'm1', stars: 2, done: true },
+            { id: 'c6', title: 'Water patio plants', memberId: 'm2', stars: 1, done: false }
+          ],
+          meals: {
+            Mon: { breakfast: 'Overnight Oats & Berries', lunch: 'Chicken Mayo Wraps', dinner: 'Spaghetti Bolognese & Salad' },
+            Tue: { breakfast: 'Scrambled Eggs on Toast', lunch: 'Leftover Bolognese', dinner: 'Grilled Hake, Lemon Rice & Peas' },
+            Wed: { breakfast: 'Smoothie Bowls', lunch: 'Tuna Crunch Salad', dinner: 'Beef Stir-Fry with Noodles' },
+            Thu: { breakfast: 'Muesli & Greek Yoghurt', lunch: 'Cheese & Tomato Toasties', dinner: 'Roast Chicken & Sweet Potato' },
+            Fri: { breakfast: 'Banana Pancakes', lunch: 'Chicken Caesar Wraps', dinner: 'Homemade Pizza Night' },
+            Sat: { breakfast: 'Boerewors & Egg Rolls', lunch: 'Platter & Fruit', dinner: 'Chicken Sosaties & Garlic Bread' },
+            Sun: { breakfast: 'French Toast & Bacon', lunch: 'Light Grazing Board', dinner: 'Family Braai, Pap & Chakalaka' }
+          }
+        };
+      }
+
+      let state = loadState();
+      let selectedDate = new Date();
+      let activeChoreFilter = 'all';
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          // Migrate legacy single memberId if needed
+          if (Array.isArray(parsed.events)) {
+            parsed.events.forEach(ev => {
+              if (!Array.isArray(ev.memberIds)) {
+                ev.memberIds = ev.memberId ? [ev.memberId] : ['m1'];
+              }
+            });
+          }
+          return Object.assign(createDefaultState(), parsed);
+        } catch (err) {
+          console.error('Failed to load dashboard state:', err);
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to save state:', err);
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toastBanner');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 2400);
+      }
+
+      function getMemberById(id) {
+        return state.members.find(m => m.id === id) || state.members[0];
+      }
+
+      function getMemberPalette(member) {
+        return COLOR_PALETTE[member.colorIdx % COLOR_PALETTE.length];
+      }
+
+      // ==========================================
+      // 2. LIVE CLOCK & DATE
+      // ==========================================
+      function updateClock() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const mins = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('liveClock').textContent = `${hours}:${mins}`;
+
+        const dateFmt = new Intl.DateTimeFormat('en-GB', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long'
+        }).format(now);
+        document.getElementById('liveDate').textContent = dateFmt;
+      }
+
+      // ==========================================
+      // 3. LIVE WEATHER (OPEN-METEO API)
+      // ==========================================
+      function weatherCodeToMeta(code) {
+        if (code === 0) return { icon: '☀️', label: 'Clear Sky' };
+        if (code <= 3) return { icon: '⛅', label: 'Partly Cloudy' };
+        if (code <= 48) return { icon: '🌫️', label: 'Foggy' };
+        if (code <= 67) return { icon: '🌧️', label: 'Rain Showers' };
+        if (code <= 77) return { icon: '❄️', label: 'Snow / Sleet' };
+        if (code <= 82) return { icon: '🌦️', label: 'Passing Showers' };
+        if (code >= 95) return { icon: '⛈️', label: 'Thunderstorms' };
+        return { icon: '🌤️', label: 'Fair' };
+      }
+
+      async function fetchWeather() {
+        const { city, lat, lon } = state.weather;
+        document.getElementById('weatherCityLabel').textContent = city;
+        document.getElementById('popoverCityTitle').textContent = `${city} Forecast`;
+
+        try {
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Weather API error');
+          const data = await res.json();
+
+          const currentTemp = Math.round(data.current.temperature_2m);
+          const currentMeta = weatherCodeToMeta(data.current.weather_code);
+          const todayMax = Math.round(data.daily.temperature_2m_max[0]);
+          const todayMin = Math.round(data.daily.temperature_2m_min[0]);
+          const rainProb = data.daily.precipitation_probability_max[0] ?? 0;
+
+          document.getElementById('weatherIcon').textContent = currentMeta.icon;
+          document.getElementById('weatherTemp').textContent = `${currentTemp}°C`;
+          document.getElementById('weatherHighLow').textContent = `H:${todayMax}° L:${todayMin}° • 💧${rainProb}%`;
+          document.getElementById('popoverConditionText').textContent = `${currentMeta.label} • Rain chance ${rainProb}%`;
+
+          const container = document.getElementById('forecastDaysContainer');
+          container.innerHTML = '';
+          data.daily.time.forEach((iso, idx) => {
+            const d = new Date(iso + 'T12:00:00');
+            const dayName = idx === 0 ? 'Today' : new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(d);
+            const meta = weatherCodeToMeta(data.daily.weather_code[idx]);
+            const max = Math.round(data.daily.temperature_2m_max[idx]);
+            const min = Math.round(data.daily.temperature_2m_min[idx]);
+            const pop = data.daily.precipitation_probability_max[idx] ?? 0;
+
+            const card = document.createElement('div');
+            card.className = 'bg-cream border border-borderWarm rounded-2xl p-3 text-center';
+            card.innerHTML = `
+              <div class="text-xs font-bold text-muted">${dayName}</div>
+              <div class="text-2xl my-1.5">${meta.icon}</div>
+              <div class="text-sm font-bold text-ink">${max}° / <span class="text-muted font-medium">${min}°</span></div>
+              <div class="text-[11px] text-sky font-semibold mt-0.5">💧 ${pop}%</div>
+            `;
+            container.appendChild(card);
+          });
+        } catch (err) {
+          document.getElementById('weatherTemp').textContent = '24°C';
+          document.getElementById('weatherHighLow').textContent = 'Offline mode';
+          document.getElementById('popoverConditionText').textContent = 'Unable to reach Open-Meteo right now.';
+        }
+      }
+
+      // ==========================================
+      // 4. FAMILY COLUMNS & WEEKLY VIEW RENDERING
+      // ==========================================
+      function renderCalendarViews() {
+        const selectedIso = toISODate(selectedDate);
+        const todayIso = toISODate(new Date());
+
+        const headingFmt = new Intl.DateTimeFormat('en-GB', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'short'
+        }).format(selectedDate);
+        document.getElementById('selectedDateHeading').textContent =
+          selectedIso === todayIso ? `Today • ${headingFmt}` : headingFmt;
+
+        // 7-day strip (Sun-Sat)
+        const strip = document.getElementById('weekStrip');
+        strip.innerHTML = '';
+        const startOfWeek = new Date(selectedDate);
+        startOfWeek.setDate(selectedDate.getDate() - selectedDate.getDay());
+
+        for (let i = 0; i < 7; i++) {
+          const dayObj = addDays(startOfWeek, i);
+          const iso = toISODate(dayObj);
+          const isSelected = iso === selectedIso;
+          const isToday = iso === todayIso;
+          const dayEvents = state.events.filter(e => e.date === iso);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `rounded-2xl p-2 sm:p-2.5 border transition-all flex flex-col items-center justify-center min-h-[64px] ${
+            isSelected
+              ? 'bg-ink text-white border-ink shadow-card scale-[1.02]'
+              : 'bg-white hover:bg-sand/70 text-ink border-borderWarm'
+          }`;
+          btn.innerHTML = `
+            <span class="text-[11px] font-semibold uppercase tracking-wide ${isSelected ? 'text-white/75' : 'text-muted'}">
+              ${new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(dayObj)}
+            </span>
+            <span class="text-base sm:text-lg font-extrabold mt-0.5 ${isToday && !isSelected ? 'text-coral' : ''}">
+              ${dayObj.getDate()}
+            </span>
+            <div class="flex gap-1 mt-1 h-1.5">
+              ${dayEvents.slice(0, 4).map(ev => {
+                const firstMemberId = (ev.memberIds && ev.memberIds[0]) || 'm1';
+                const pal = getMemberPalette(getMemberById(firstMemberId));
+                return `<span class="w-1.5 h-1.5 rounded-full" style="background:${isSelected ? '#FFFFFF' : pal.hex}"></span>`;
+              }).join('')}
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            selectedDate = dayObj;
+            renderCalendarViews();
+          });
+          strip.appendChild(btn);
+        }
+
+        renderFamilyColumns(selectedIso);
+        renderWeeklyOverview(startOfWeek, todayIso);
+      }
+
+      function renderFamilyColumns(dateIso) {
+        const container = document.getElementById('familyColumnsContainer');
+        container.innerHTML = '';
+
+        state.members.forEach(member => {
+          const pal = getMemberPalette(member);
+          const memberEvents = state.events
+            .filter(e => e.date === dateIso && Array.isArray(e.memberIds) && e.memberIds.includes(member.id))
+            .sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+
+          const col = document.createElement('div');
+          col.className = 'bg-white border border-borderWarm rounded-[22px] p-4 shadow-card flex flex-col min-h-[340px]';
+
+          col.innerHTML = `
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-borderWarm">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background:${pal.hex}"></span>
+                <h3 class="font-bold text-base text-ink">${escapeHtml(member.name)}</h3>
+              </div>
+              <button type="button" data-quick-add-member="${member.id}"
+                class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg transition-transform active:scale-90"
+                style="background:${pal.bg}; color:${pal.text}">
+                +
+              </button>
+            </div>
+            <div class="space-y-2.5 flex-1">
+              ${
+                memberEvents.length === 0
+                  ? `<div class="h-full flex flex-col items-center justify-center text-center py-8 px-2 text-muted/70">
+                      <span class="text-2xl mb-1 opacity-50">🌿</span>
+                      <span class="text-xs font-medium">Nothing scheduled</span>
+                    </div>`
+                  : memberEvents.map(ev => {
+                      const catIcon = CATEGORY_ICONS[ev.category] || '📌';
+                      const sharedCount = ev.memberIds.length > 1 ? ` • Shared (${ev.memberIds.length})` : '';
+                      return `
+                        <button type="button" data-edit-event="${ev.id}"
+                          class="w-full text-left rounded-2xl p-3.5 border transition-all active:scale-[0.98] hover:shadow-sm"
+                          style="background:${pal.bg}; border-color:${pal.border}">
+                          <div class="flex items-center justify-between text-xs font-bold mb-1" style="color:${pal.text}">
+                            <span>${ev.start ? `${ev.start}${ev.end ? ' – ' + ev.end : ''}` : 'All Day'}</span>
+                            <span>${catIcon}</span>
+                          </div>
+                          <div class="font-bold text-sm text-ink leading-snug">
+                            ${escapeHtml(ev.title)}
+                          </div>
+                          ${(ev.notes || sharedCount) ? `<div class="text-xs text-muted mt-1 line-clamp-2">${escapeHtml(ev.notes || '')}${sharedCount}</div>` : ''}
+                        </button>
+                      `;
+                    }).join('')
+              }
+            </div>
+          `;
+
+          col.querySelector('[data-quick-add-member]').addEventListener('click', () => {
+            openEventModal(null, [member.id], dateIso);
+          });
+
+          col.querySelectorAll('[data-edit-event]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const ev = state.events.find(item => item.id === btn.dataset.editEvent);
+              if (ev) openEventModal(ev);
+            });
+          });
+
+          container.appendChild(col);
+        });
+      }
+
+      function renderWeeklyOverview(startOfWeek, todayIso) {
+        const endOfWeek = addDays(startOfWeek, 6);
+        const rangeText = `${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(startOfWeek)} – ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(endOfWeek)}`;
+        document.getElementById('weeklyRangeHeading').textContent = rangeText;
+
+        const legendEl = document.getElementById('weeklyMemberLegend');
+        legendEl.innerHTML = state.members.map(m => {
+          const pal = getMemberPalette(m);
+          return `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border"
+              style="background:${pal.bg}; border-color:${pal.border}; color:${pal.text}">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${pal.hex}"></span>
+              ${escapeHtml(m.name)}
+            </span>
+          `;
+        }).join('');
+
+        const container = document.getElementById('weeklyOverviewContainer');
+        container.innerHTML = '';
+
+        for (let i = 0; i < 7; i++) {
+          const dayObj = addDays(startOfWeek, i);
+          const iso = toISODate(dayObj);
+          const isToday = iso === todayIso;
+          const dayEvents = state.events
+            .filter(e => e.date === iso)
+            .sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+
+          const card = document.createElement('div');
+          card.className = `bg-white border rounded-[20px] p-3.5 shadow-card flex flex-col min-h-[300px] ${
+            isToday ? 'border-ink ring-1 ring-ink/10' : 'border-borderWarm'
+          }`;
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-borderWarm">
+              <div>
+                <div class="text-xs font-bold uppercase text-muted">${new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(dayObj)}</div>
+                <div class="text-lg font-extrabold ${isToday ? 'text-coral' : 'text-ink'}">${dayObj.getDate()}</div>
+              </div>
+              <button type="button" data-week-add="${iso}" class="w-10 h-10 rounded-xl bg-sand hover:bg-borderWarm font-bold text-ink">+</button>
+            </div>
+            <div class="space-y-2 flex-1">
+              ${
+                dayEvents.length === 0
+                  ? `<p class="text-xs text-muted/60 text-center py-8">Free day</p>`
+                  : dayEvents.map(ev => {
+                      const assignedMembers = (ev.memberIds || ['m1']).map(id => getMemberById(id));
+                      const primaryPal = getMemberPalette(assignedMembers[0]);
+                      const namesLabel = assignedMembers.length === state.members.length
+                        ? 'Everyone'
+                        : assignedMembers.map(m => m.name).join(', ');
+                      return `
+                        <button type="button" data-edit-event="${ev.id}"
+                          class="w-full text-left rounded-xl p-2.5 border text-xs transition-all active:scale-95"
+                          style="background:${primaryPal.bg}; border-color:${primaryPal.border}">
+                          <div class="font-bold truncate" style="color:${primaryPal.text}">${ev.start || ''} • ${escapeHtml(namesLabel)}</div>
+                          <div class="font-semibold text-ink mt-0.5 leading-tight">${escapeHtml(ev.title)}</div>
+                        </button>
+                      `;
+                    }).join('')
+              }
+            </div>
+          `;
+
+          card.querySelector('[data-week-add]').addEventListener('click', () => {
+            openEventModal(null, [state.members[0].id], iso);
+          });
+
+          card.querySelectorAll('[data-edit-event]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const ev = state.events.find(item => item.id === btn.dataset.editEvent);
+              if (ev) openEventModal(ev);
+            });
+          });
+
+          container.appendChild(card);
+        }
+      }
+
+      // ==========================================
+      // 5. CHORES & STAR REWARDS RENDERING
+      // ==========================================
+      function getMemberStars(memberId) {
+        return state.chores
+          .filter(c => c.memberId === memberId && c.done)
+          .reduce((sum, c) => sum + (Number(c.stars) || 1), 0);
+      }
+
+      function toggleChore(choreId) {
+        const chore = state.chores.find(c => c.id === choreId);
+        if (!chore) return;
+        chore.done = !chore.done;
+        saveState();
+        renderAll();
+        if (chore.done) {
+          showToast(`+${chore.stars} ⭐ earned!`);
+        }
+      }
+
+      function renderChores() {
+        const total = state.chores.length;
+        const completed = state.chores.filter(c => c.done).length;
+        document.getElementById('sidebarChoreProgress').textContent = `${completed} of ${total} completed`;
+
+        const starPillsEl = document.getElementById('sidebarStarPills');
+        starPillsEl.innerHTML = state.members.map(m => {
+          const pal = getMemberPalette(m);
+          const stars = getMemberStars(m.id);
+          return `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border"
+              style="background:${pal.bg}; border-color:${pal.border}; color:${pal.text}">
+              ${escapeHtml(m.name)}: ⭐ ${stars}
+            </span>
+          `;
+        }).join('');
+
+        const sidebarList = document.getElementById('sidebarChoresList');
+        if (state.chores.length === 0) {
+          sidebarList.innerHTML = `<p class="text-xs text-muted text-center py-6">No chores added yet.</p>`;
+        } else {
+          sidebarList.innerHTML = state.chores.map(c => {
+            const member = getMemberById(c.memberId);
+            const pal = getMemberPalette(member);
+            return `
+              <button type="button" data-toggle-chore="${c.id}"
+                class="w-full flex items-center gap-3 p-3 rounded-2xl border text-left transition-all active:scale-[0.99] min-h-[54px] ${
+                  c.done ? 'bg-cream/60 border-borderWarm opacity-65' : 'bg-white border-borderWarm hover:bg-cream/50'
+                }">
+                <span class="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 border-2 transition-all ${
+                  c.done ? 'animate-pop text-white border-transparent' : 'bg-white'
+                }" style="${c.done ? `background:${pal.hex}` : `border-color:${pal.hex}`}">
+                  ${c.done ? '✓' : ''}
+                </span>
+                <div class="flex-1 min-w-0">
+                  <div class="text-sm font-semibold text-ink truncate ${c.done ? 'line-through text-muted' : ''}">
+                    ${escapeHtml(c.title)}
+                  </div>
+                  <div class="text-[11px] font-semibold" style="color:${pal.text}">
+                    ${escapeHtml(member.name)} • +${c.stars} ⭐
+                  </div>
+                </div>
+              </button>
+            `;
+          }).join('');
+
+          sidebarList.querySelectorAll('[data-toggle-chore]').forEach(btn => {
+            btn.addEventListener('click', () => toggleChore(btn.dataset.toggleChore));
+          });
+        }
+
+        const scoreboard = document.getElementById('choresScoreboard');
+        scoreboard.innerHTML = state.members.map(m => {
+          const pal = getMemberPalette(m);
+          const stars = getMemberStars(m.id);
+          const mChores = state.chores.filter(c => c.memberId === m.id);
+          const mDone = mChores.filter(c => c.done).length;
+          return `
+            <div class="bg-white border border-borderWarm rounded-[22px] p-5 shadow-card flex items-center justify-between">
+              <div>
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-1.5" style="background:${pal.bg}; color:${pal.text}">
+                  ${escapeHtml(m.name)}
+                </span>
+                <div class="text-2xl font-extrabold text-ink">⭐ ${stars} Stars</div>
+                <div class="text-xs text-muted mt-0.5">${mDone} / ${mChores.length} chores done</div>
+              </div>
+              <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" style="background:${pal.bg}">
+                🏆
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const filterBar = document.getElementById('choreFilterBar');
+        const filters = [{ id: 'all', name: 'Everyone' }, ...state.members];
+        filterBar.innerHTML = filters.map(f => {
+          const active = activeChoreFilter === f.id;
+          return `
+            <button type="button" data-chore-filter="${f.id}"
+              class="px-4 py-2.5 rounded-xl text-sm font-semibold min-h-[44px] transition-all ${
+                active ? 'bg-ink text-white shadow-sm' : 'bg-sand text-muted hover:text-ink'
+              }">
+              ${escapeHtml(f.name)}
+            </button>
+          `;
+        }).join('');
+
+        filterBar.querySelectorAll('[data-chore-filter]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeChoreFilter = btn.dataset.choreFilter;
+            renderChores();
+          });
+        });
+
+        const fullGrid = document.getElementById('fullChoresGrid');
+        const visibleMembers = activeChoreFilter === 'all'
+          ? state.members
+          : state.members.filter(m => m.id === activeChoreFilter);
+
+        fullGrid.innerHTML = visibleMembers.map(member => {
+          const pal = getMemberPalette(member);
+          const chores = state.chores.filter(c => c.memberId === member.id);
+
+          return `
+            <div class="bg-white border border-borderWarm rounded-[22px] p-4 shadow-card flex flex-col min-h-[300px]">
+              <div class="flex items-center justify-between pb-3 mb-3 border-b border-borderWarm">
+                <div class="flex items-center gap-2">
+                  <span class="w-3.5 h-3.5 rounded-full" style="background:${pal.hex}"></span>
+                  <h3 class="font-bold text-base text-ink">${escapeHtml(member.name)}</h3>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full" style="background:${pal.bg}; color:${pal.text}">
+                  ⭐ ${getMemberStars(member.id)}
+                </span>
+              </div>
+
+              <div class="space-y-2.5 flex-1">
+                ${
+                  chores.length === 0
+                    ? `<p class="text-xs text-muted text-center py-8">No chores assigned</p>`
+                    : chores.map(c => `
+                        <div class="flex items-center gap-2 p-3 rounded-2xl border transition-all ${
+                          c.done ? 'bg-cream/60 border-borderWarm opacity-70' : 'bg-white border-borderWarm'
+                        }">
+                          <button type="button" data-toggle-chore="${c.id}" class="flex items-center gap-3 flex-1 text-left min-h-[44px]">
+                            <span class="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 border-2 font-bold text-white"
+                              style="${c.done ? `background:${pal.hex}; border-color:${pal.hex}` : `border-color:${pal.hex}`}">
+                              ${c.done ? '✓' : ''}
+                            </span>
+                            <div>
+                              <div class="text-sm font-semibold text-ink ${c.done ? 'line-through text-muted' : ''}">${escapeHtml(c.title)}</div>
+                              <div class="text-xs text-muted">+${c.stars} stars</div>
+                            </div>
+                          </button>
+                          <button type="button" data-delete-chore="${c.id}" aria-label="Delete Chore"
+                            class="w-10 h-10 rounded-xl text-muted hover:text-red-600 hover:bg-red-50 flex items-center justify-center text-sm">
+                            ✕
+                          </button>
+                        </div>
+                      `).join('')
+                }
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        fullGrid.querySelectorAll('[data-toggle-chore]').forEach(btn => {
+          btn.addEventListener('click', () => toggleChore(btn.dataset.toggleChore));
+        });
+
+        fullGrid.querySelectorAll('[data-delete-chore]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.chores = state.chores.filter(c => c.id !== btn.dataset.deleteChore);
+            saveState();
+            renderAll();
+            showToast('Chore removed');
+          });
+        });
+      }
+
+      // ==========================================
+      // 6. MEAL PLANNER RENDERING
+      // ==========================================
+      const DAY_KEYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const DAY_FULL = {
+        Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday',
+        Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday'
+      };
+
+      function getTodayDayKey() {
+        const jsDay = new Date().getDay();
+        return jsDay === 0 ? 'Sun' : DAY_KEYS[jsDay - 1];
+      }
+
+      function renderMeals() {
+        const todayKey = getTodayDayKey();
+        const todayMeals = state.meals[todayKey] || { breakfast: '', lunch: '', dinner: '' };
+
+        const tonightEl = document.getElementById('tonightMealSummary');
+        tonightEl.innerHTML = `
+          <button type="button" data-edit-meal="${todayKey}:dinner"
+            class="w-full text-left p-3.5 rounded-2xl bg-cream hover:bg-sand/80 border border-borderWarm transition-all min-h-[56px]">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-coral">Dinner (${DAY_FULL[todayKey]})</div>
+            <div class="text-sm font-bold text-ink mt-0.5">${escapeHtml(todayMeals.dinner || 'Tap to plan dinner')}</div>
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-edit-meal="${todayKey}:breakfast"
+              class="text-left p-2.5 rounded-xl bg-cream hover:bg-sand/80 border border-borderWarm min-h-[50px]">
+              <div class="text-[10px] font-bold uppercase text-muted">Breakfast</div>
+              <div class="text-xs font-semibold text-ink truncate mt-0.5">${escapeHtml(todayMeals.breakfast || '—')}</div>
+            </button>
+            <button type="button" data-edit-meal="${todayKey}:lunch"
+              class="text-left p-2.5 rounded-xl bg-cream hover:bg-sand/80 border border-borderWarm min-h-[50px]">
+              <div class="text-[10px] font-bold uppercase text-muted">Lunch</div>
+              <div class="text-xs font-semibold text-ink truncate mt-0.5">${escapeHtml(todayMeals.lunch || '—')}</div>
+            </button>
+          </div>
+        `;
+
+        const grid = document.getElementById('mealPlanGrid');
+        grid.innerHTML = DAY_KEYS.map(dayKey => {
+          const m = state.meals[dayKey] || { breakfast: '', lunch: '', dinner: '' };
+          const isToday = dayKey === todayKey;
+
+          return `
+            <div class="bg-white border rounded-[22px] p-4 shadow-card flex flex-col gap-3 ${
+              isToday ? 'border-ink ring-1 ring-ink/10' : 'border-borderWarm'
+            }">
+              <div class="flex items-center justify-between pb-2 border-b border-borderWarm">
+                <h3 class="font-bold text-base text-ink">${DAY_FULL[dayKey]}</h3>
+                ${isToday ? '<span class="text-[10px] font-extrabold uppercase bg-ink text-white px-2 py-0.5 rounded-full">Today</span>' : ''}
+              </div>
+
+              ${['breakfast', 'lunch', 'dinner'].map(type => `
+                <button type="button" data-edit-meal="${dayKey}:${type}"
+                  class="text-left p-3 rounded-2xl bg-cream hover:bg-sand/80 border border-borderWarm transition-all min-h-[68px]">
+                  <div class="text-[11px] font-bold uppercase tracking-wider ${type === 'dinner' ? 'text-coral' : 'text-muted'}">
+                    ${type}
+                  </div>
+                  <div class="text-sm font-semibold text-ink mt-1 leading-snug">
+                    ${escapeHtml(m[type] || 'Tap to add')}
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          `;
+        }).join('');
+
+        document.querySelectorAll('[data-edit-meal]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const [dayKey, typeKey] = btn.dataset.editMeal.split(':');
+            openMealModal(dayKey, typeKey);
+          });
+        });
+      }
+
+      // ==========================================
+      // 7. MODALS & INTERACTIONS
+      // ==========================================
+      function openEventModal(existingEvent = null, defaultMemberIds = null, defaultDateIso = null) {
+        const modal = document.getElementById('eventModal');
+        const deleteBtn = document.getElementById('deleteEventBtn');
+
+        document.getElementById('eventModalTitle').textContent = existingEvent ? 'Edit Event' : 'Add Family Event';
+        document.getElementById('eventIdInput').value = existingEvent ? existingEvent.id : '';
+        document.getElementById('eventTitleInput').value = existingEvent ? existingEvent.title : '';
+        document.getElementById('eventDateInput').value = existingEvent ? existingEvent.date : (defaultDateIso || toISODate(selectedDate));
+        document.getElementById('eventStartInput').value = existingEvent ? (existingEvent.start || '09:00') : '09:00';
+        document.getElementById('eventEndInput').value = existingEvent ? (existingEvent.end || '10:00') : '10:00';
+        document.getElementById('eventCategoryInput').value = existingEvent ? (existingEvent.category || 'Family') : 'Family';
+        document.getElementById('eventNotesInput').value = existingEvent ? (existingEvent.notes || '') : '';
+
+        const chosenMembers = existingEvent
+          ? (existingEvent.memberIds || ['m1'])
+          : (defaultMemberIds || [state.members[0].id]);
+
+        const selector = document.getElementById('eventMemberSelector');
+        selector.innerHTML = state.members.map(m => {
+          const pal = getMemberPalette(m);
+          const checked = chosenMembers.includes(m.id);
+          return `
+            <label class="cursor-pointer">
+              <input type="checkbox" name="eventMemberCheckbox" value="${m.id}" class="peer sr-only" ${checked ? 'checked' : ''} />
+              <div class="p-3 rounded-xl border-2 border-borderWarm peer-checked:border-ink font-semibold text-sm flex items-center justify-between transition-all min-h-[48px]"
+                style="background:${pal.bg}">
+                <span class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full" style="background:${pal.hex}"></span>
+                  <span class="text-ink">${escapeHtml(m.name)}</span>
+                </span>
+                <span class="text-xs font-extrabold text-ink opacity-75">✓</span>
+              </div>
+            </label>
+          `;
+        }).join('');
+
+        if (existingEvent) {
+          deleteBtn.classList.remove('hidden');
+          deleteBtn.onclick = () => {
+            state.events = state.events.filter(e => e.id !== existingEvent.id);
+            saveState();
+            closeAllModals();
+            renderAll();
+            showToast('Event deleted');
+          };
+        } else {
+          deleteBtn.classList.add('hidden');
+        }
+
+        modal.classList.remove('hidden');
+      }
+
+      function openChoreModal() {
+        const select = document.getElementById('choreMemberSelect');
+        select.innerHTML = state.members.map(m =>
+          `<option value="${m.id}">${escapeHtml(m.name)}</option>`
+        ).join('');
+        document.getElementById('choreTitleInput').value = '';
+        document.getElementById('choreModal').classList.remove('hidden');
+      }
+
+      function openMealModal(dayKey, typeKey) {
+        document.getElementById('mealModalTitle').textContent = `${DAY_FULL[dayKey]} — ${typeKey.charAt(0).toUpperCase() + typeKey.slice(1)}`;
+        document.getElementById('mealDayKey').value = dayKey;
+        document.getElementById('mealTypeKey').value = typeKey;
+        document.getElementById('mealValueInput').value = (state.meals[dayKey] && state.meals[dayKey][typeKey]) || '';
+        document.getElementById('mealModal').classList.remove('hidden');
+      }
+
+      function openSettingsModal() {
+        const list = document.getElementById('settingsMembersList');
+        list.innerHTML = state.members.map((m, idx) => `
+          <div class="flex items-center gap-2 bg-cream border border-borderWarm rounded-xl p-2.5">
+            <select data-member-color="${idx}" class="px-2.5 py-2 rounded-lg bg-white border border-borderWarm text-xs font-bold min-h-[42px]">
+              ${COLOR_PALETTE.map((c, cIdx) => `<option value="${cIdx}" ${m.colorIdx === cIdx ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+            <input type="text" data-member-name="${idx}" value="${escapeHtml(m.name)}"
+              class="flex-1 px-3 py-2 rounded-lg bg-white border border-borderWarm text-sm font-semibold min-h-[42px]" />
+          </div>
+        `).join('');
+
+        document.getElementById('settingsCityInput').value = state.weather.city;
+        document.getElementById('settingsLatInput').value = state.weather.lat;
+        document.getElementById('settingsLonInput').value = state.weather.lon;
+
+        document.getElementById('settingsModal').classList.remove('hidden');
+      }
+
+      function closeAllModals() {
+        document.querySelectorAll('#eventModal, #choreModal, #mealModal, #settingsModal').forEach(m => {
+          m.classList.add('hidden');
+        });
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.classList.toggle('bg-white', active);
+          btn.classList.toggle('text-ink', active);
+          btn.classList.toggle('shadow-card', active);
+          btn.classList.toggle('text-muted', !active);
+        });
+
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+        });
+
+        const target = document.getElementById(`tab-${tabName}`);
+        if (target) {
+          target.classList.remove('hidden');
+          target.classList.add('flex');
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderAll() {
+        renderCalendarViews();
+        renderChores();
+        renderMeals();
+      }
+
+      // ==========================================
+      // 8. EVENT LISTENERS & INITIALIZATION
+      // ==========================================
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll('[data-jump-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.jumpTab));
+      });
+
+      document.getElementById('prevDayBtn').addEventListener('click', () => {
+        selectedDate = addDays(selectedDate, -1);
+        renderCalendarViews();
+      });
+
+      document.getElementById('nextDayBtn').addEventListener('click', () => {
+        selectedDate = addDays(selectedDate, 1);
+        renderCalendarViews();
+      });
+
+      document.getElementById('todayBtn').addEventListener('click', () => {
+        selectedDate = new Date();
+        renderCalendarViews();
+      });
+
+      document.getElementById('prevWeekBtn').addEventListener('click', () => {
+        selectedDate = addDays(selectedDate, -7);
+        renderCalendarViews();
+      });
+
+      document.getElementById('nextWeekBtn').addEventListener('click', () => {
+        selectedDate = addDays(selectedDate, 7);
+        renderCalendarViews();
+      });
+
+      document.getElementById('thisWeekBtn').addEventListener('click', () => {
+        selectedDate = new Date();
+        renderCalendarViews();
+      });
+
+      // Weather Popover
+      const weatherPopover = document.getElementById('weatherPopover');
+      document.getElementById('weatherTrigger').addEventListener('click', () => {
+        weatherPopover.classList.toggle('hidden');
+      });
+      document.getElementById('closeWeatherPopover').addEventListener('click', () => {
+        weatherPopover.classList.add('hidden');
+      });
+      document.getElementById('changeLocationFromWeather').addEventListener('click', () => {
+        weatherPopover.classList.add('hidden');
+        openSettingsModal();
+      });
+
+      // Modals Open/Close
+      document.getElementById('openAddEventBtn').addEventListener('click', () => openEventModal());
+      document.getElementById('openAddChoreBtn').addEventListener('click', () => openChoreModal());
+      document.getElementById('openSettingsBtn').addEventListener('click', () => openSettingsModal());
+
+      document.querySelectorAll('.close-modal').forEach(btn => {
+        btn.addEventListener('click', closeAllModals);
+      });
+
+      // Save Event Form
+      document.getElementById('eventForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('eventIdInput').value;
+        const title = document.getElementById('eventTitleInput').value.trim();
+        const checkedBoxes = Array.from(document.querySelectorAll('input[name="eventMemberCheckbox"]:checked'));
+        const memberIds = checkedBoxes.length > 0 ? checkedBoxes.map(cb => cb.value) : [state.members[0].id];
+        const date = document.getElementById('eventDateInput').value;
+        const start = document.getElementById('eventStartInput').value;
+        const end = document.getElementById('eventEndInput').value;
+        const category = document.getElementById('eventCategoryInput').value;
+        const notes = document.getElementById('eventNotesInput').value.trim();
+
+        if (!title || !date) return;
+
+        if (id) {
+          const idx = state.events.findIndex(ev => ev.id === id);
+          if (idx !== -1) {
+            state.events[idx] = { id, title, memberIds, date, start, end, category, notes };
+          }
+          showToast('Event updated');
+        } else {
+          state.events.push({
+            id: 'e_' + Date.now(),
+            title,
+            memberIds,
+            date,
+            start,
+            end,
+            category,
+            notes
+          });
+          showToast('Event added');
+        }
+
+        selectedDate = new Date(date + 'T12:00:00');
+        saveState();
+        closeAllModals();
+        renderAll();
+      });
+
+      // Save Chore Form
+      document.getElementById('choreForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('choreTitleInput').value.trim();
+        const memberId = document.getElementById('choreMemberSelect').value;
+        const stars = Number(document.getElementById('choreStarsSelect').value) || 1;
+        if (!title) return;
+
+        state.chores.push({
+          id: 'c_' + Date.now(),
+          title,
+          memberId,
+          stars,
+          done: false
+        });
+        saveState();
+        closeAllModals();
+        renderAll();
+        showToast('Chore added');
+      });
+
+      // Reset Chores Checkmarks
+      document.getElementById('resetChoresBtn').addEventListener('click', () => {
+        state.chores.forEach(c => { c.done = false; });
+        saveState();
+        renderAll();
+        showToast('Daily checkmarks reset');
+      });
+
+      // Save Meal Form
+      document.getElementById('mealForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dayKey = document.getElementById('mealDayKey').value;
+        const typeKey = document.getElementById('mealTypeKey').value;
+        const val = document.getElementById('mealValueInput').value.trim();
+        if (!state.meals[dayKey]) state.meals[dayKey] = {};
+        state.meals[dayKey][typeKey] = val;
+        saveState();
+        closeAllModals();
+        renderMeals();
+        showToast('Meal plan updated');
+      });
+
+      // Settings Actions
+      document.querySelectorAll('.preset-city').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('settingsCityInput').value = btn.dataset.city;
+          document.getElementById('settingsLatInput').value = btn.dataset.lat;
+          document.getElementById('settingsLonInput').value = btn.dataset.lon;
+        });
+      });
+
+      document.getElementById('useGeolocationBtn').addEventListener('click', () => {
+        if (!navigator.geolocation) {
+          showToast('Geolocation not supported');
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            document.getElementById('settingsCityInput').value = 'My Location';
+            document.getElementById('settingsLatInput').value = pos.coords.latitude.toFixed(4);
+            document.getElementById('settingsLonInput').value = pos.coords.longitude.toFixed(4);
+            showToast('Coordinates updated');
+          },
+          () => showToast('Location permission denied')
+        );
+      });
+
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        document.querySelectorAll('[data-member-name]').forEach(input => {
+          const idx = Number(input.dataset.memberName);
+          const clean = input.value.trim();
+          if (clean && state.members[idx]) state.members[idx].name = clean;
+        });
+        document.querySelectorAll('[data-member-color]').forEach(sel => {
+          const idx = Number(sel.dataset.memberColor);
+          if (state.members[idx]) state.members[idx].colorIdx = Number(sel.value);
+        });
+
+        const city = document.getElementById('settingsCityInput').value.trim() || 'Roodepoort';
+        const lat = parseFloat(document.getElementById('settingsLatInput').value);
+        const lon = parseFloat(document.getElementById('settingsLonInput').value);
+        if (!isNaN(lat) && !isNaN(lon)) {
+          state.weather = { city, lat, lon };
+        }
+
+        saveState();
+        closeAllModals();
+        renderAll();
+        fetchWeather();
+        showToast('Settings saved');
+      });
+
+      document.getElementById('clearSampleDataBtn').addEventListener('click', () => {
+        state.events = [];
+        state.chores = [];
+        saveState();
+        closeAllModals();
+        renderAll();
+        showToast('Events & chores cleared');
+      });
+
+      document.getElementById('restoreSampleDataBtn').addEventListener('click', () => {
+        state = createDefaultState();
+        saveState();
+        closeAllModals();
+        renderAll();
+        fetchWeather();
+        showToast('Demo data restored');
+      });
+
+      document.getElementById('toggleFullscreenBtn').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      // Initialize Dashboard
+      updateClock();
+      setInterval(updateClock, 15000);
+      renderAll();
+      fetchWeather();
+      setInterval(fetchWeather, 30 * 60 * 1000);
+    })();
+  </script>
+</body>
+</html>
